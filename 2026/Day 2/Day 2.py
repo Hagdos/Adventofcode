@@ -14,22 +14,23 @@ def part1(data):
 
 
 def part2(data):
-    jump = False
+    missingends = 0
     ans2 = 1 # Start at one to compensate for starting at red.
     
     for letter in ['r', 'v', 'b', 'g', 'y', 'o']:
         count = data.count(letter)
+        ans2 -= 1 # -1 because stepping between letters is only 5 instead of 6. Even if there's no letter; it's a step of 4.
         if count:
-            if jump:    # Compensate for jumping over a letter.
-                ans2 -= 1
-            ans2 += 6*count-1 # -1 because you jump from the previous letter
-            jump = False
+            ans2 += 6*count 
+            missingends = 0
         else:
-            jump = True
+            missingends += 1
+    ans2 += missingends
     return ans2
+    # This could be even faster; just 6*len(data)-5 + missingends...
 
-assert part2("rybryb") == 32
-assert part2("vrvbvg") == 33
+assert part2("rybryb") == 32, f"{part2("rybryb")}"
+assert part2("vrvbvg") == 33, f"{part2("vrvbvg")}"
 assert part2("groovyyoyo") == 55
 assert part2("roygbvroygbvroygbv") == 103
 
