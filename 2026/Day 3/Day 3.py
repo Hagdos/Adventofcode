@@ -28,7 +28,6 @@ for t1 in trees:
                     x4, y4 = (x3+dx, y3+dy)
                     if (x4, y4) in trees:
                         square = tuple(sorted((t1, t2, (x3, y3), (x4, y4))))
-                        # if square not in found:
                         found.add(square)
                         if t1[0] == t2[0] or t1[1] == t2[1]:
                             found_part_1.add(square)
