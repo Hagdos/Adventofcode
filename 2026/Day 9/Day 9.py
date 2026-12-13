@@ -102,7 +102,39 @@ class Pipes(Tiles.Tiles):
 
                     self.links[start] = nexttile
                     self.links[nexttile] = start
-                    
+
+    def find_path(self):
+        start = next(iter(self.links))
+        path = set()
+
+        return self.recursive_pathfind(start, start, path)
+
+    def recursive_pathfind(self, node, start, path):
+        if node == start and path:
+            return path
+
+        longestpath = {}
+        for d in self.directions:
+            if d not in self.connections[node] and d not in self.blocks[node]:
+                n = self.step(node, d)
+                if n not in path:
+                    newpath = path.copy()
+                    newpath.add(n)
+                    if n in self.links:
+                        n2 = self.links[n]
+                        newpath.add(n2)
+                        newpath = self.recursive_pathfind(n2, start, newpath)
+                    else:
+                        newpath = self.recursive_pathfind(n, start, newpath)
+                    if len(newpath) > len(longestpath):
+                        longestpath = newpath
+        return longestpath
+
+
+
+
+
+            
     def fill_all_damages(self, start): # This is extremely slow; but it works...
         # BFS, keeping track of the path taken, prioritizing the longest path.
         
@@ -149,7 +181,12 @@ class Pipes(Tiles.Tiles):
                     score += printtimes[character] * (1+r+1000*c)
         return score
 
-
+    def debug(self):
+        s = 0
+        for link in self.links:
+            if self.distance(link, self.links[link]) == 1:
+                s += 1
+        return s//2
                     
                 
 
@@ -167,9 +204,16 @@ print(tiles)
 ans1 = tiles.score()
 
 tiles.link_empty_tiles()
-# Now we have a list of "endpoints" in tiles.links (792 paths in the full input)
-# From this I guess it should be possible to do some brute-force searching for paths/links that work?
+ans2 = tiles.debug()
+# ans2 = len(tiles.find_path())
 
 print('The answer to part 1: ', ans1)
 print('The answer to part 2: ', ans2)
 pyperclip.copy(ans1)
+
+# Still takes far too long.
+# New idea: Start from the links. Add "links" for the dots that don't have a link; they will link to themselves.
+# Every link can connect to two other links; one left and one right.  How do you make a loop that incorporates all links?
+# 
+# Good idea: First add in more letters; by checking for simple loops. There are quite a lot of those. 
+# There are 334 links that have a distance of one; out of 1584 possible links. Add a block between these links.
