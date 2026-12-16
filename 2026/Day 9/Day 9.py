@@ -5,7 +5,7 @@ sys.path.append(
     os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir)))
 import Tiles
 from collections import defaultdict
-import heapq as hq
+
 
 class Pipes(Tiles.Tiles):
     def __init__(self, data=None, size=[10, 10]):
@@ -62,9 +62,9 @@ class Pipes(Tiles.Tiles):
                 self.blocks[location].add(step)
                 self.blocks[n].add(tuple(-i for i in step))
 
-    def fill_damages(self):
-        oldunknowns = {}
-        while len(oldunknowns) != len(self.unknowns):
+    def fill_damages(self): # Solution to part 1
+        oldunknowns = {} 
+        while len(oldunknowns) != len(self.unknowns): #This is a very slow way of rechecking. Reconfigure this to a stack; when a cell is updated add it's neighbours to the list again.
             oldunknowns = self.unknowns.copy()
 
             for location in oldunknowns:
@@ -83,12 +83,12 @@ class Pipes(Tiles.Tiles):
                     # This must be a connection between the connecting blocks
         return None 
 
-    def link_empty_tiles(self):
-        self.links = dict()
+    def link_empty_tiles(self): # This finds the ends of each unclosed loop and makes a dict linking the open ends. 
+        self.paths = dict()
         for r, row in enumerate(self.tiles):
             for c, character in enumerate(row):
                 start = (r, c)
-                if character == '.' and start not in self.links and len(self.connections[start]) == 1:
+                if character == '.' and start not in self.paths and len(self.connections[start]) == 1:
                     s, = self.connections[start]
                     nexttile = self.step(start, s)
                     path = {start, nexttile}
@@ -100,70 +100,15 @@ class Pipes(Tiles.Tiles):
                                 path.add(nexttile)
                                 break
 
-                    self.links[start] = nexttile
-                    self.links[nexttile] = start
+                    self.paths[start] = nexttile
+                    self.paths[nexttile] = start
 
-    def find_path(self):
-        start = next(iter(self.links))
-        path = set()
-
-        return self.recursive_pathfind(start, start, path)
-
-    def recursive_pathfind(self, node, start, path):
-        if node == start and path:
-            return path
-
-        longestpath = {}
-        for d in self.directions:
-            if d not in self.connections[node] and d not in self.blocks[node]:
-                n = self.step(node, d)
-                if n not in path:
-                    newpath = path.copy()
-                    newpath.add(n)
-                    if n in self.links:
-                        n2 = self.links[n]
-                        newpath.add(n2)
-                        newpath = self.recursive_pathfind(n2, start, newpath)
-                    else:
-                        newpath = self.recursive_pathfind(n, start, newpath)
-                    if len(newpath) > len(longestpath):
-                        longestpath = newpath
-        return longestpath
-
-
-
-
-
-            
-    def fill_all_damages(self, start): # This is extremely slow; but it works...
-        # BFS, keeping track of the path taken, prioritizing the longest path.
-        
-        for d in self.directions: # Find a first step
-            if d not in self.blocks[start]:
-                n = self.step(start, d)
-        Queue = []
-        path = [start, n]
-        found = set(n)
-        
-        hq.heappush(Queue, (2, found, path, n))
-
-        while Queue:
-            pathlength, found, path, position = hq.heappop(Queue)
-
-            if position == start:
-                if pathlength == 99: # N^2+1 (2x start) - number of blockades
-                    return path
-                    continue
-
-            for d in self.directions:
-                if d not in self.blocks[position]:
-                    n = self.step(position, d)
-                    if n not in found:
-                        newfound = found.copy()
-                        newfound.add(n)
-                        hq.heappush(Queue, (pathlength + 1, newfound, path+[n], n))
-
-        # return longestpath
+    def fill_damages_single_loops(self): # Puts a block between links that have their ends directly next to eachother.
+        for p1 in self.paths:
+            p2 = self.paths[p1]
+            if self.distance(p1, p2) == 1:
+                self.blocks[p1].add((p2[0]-p1[0], p2[1]-p1[1]))
+                self.blocks[p2].add((p1[0]-p2[0], p1[1]-p2[1]))
 
     def score(self):
         printtimes = {'|': 2,
@@ -180,40 +125,56 @@ class Pipes(Tiles.Tiles):
                 if character in ['F', 'J', '7', 'L', '|', '-']: 
                     score += printtimes[character] * (1+r+1000*c)
         return score
-
-    def debug(self):
-        s = 0
-        for link in self.links:
-            if self.distance(link, self.links[link]) == 1:
-                s += 1
-        return s//2
                     
-                
+    def __str__(self):
+        string = ''
+
+        size = self.get_size()
+        for row in [100, 10, 1]:
+            string += '\n    '
+            for i in range(len(self.tiles[0])):
+                string += f'{i//row%10}'
+        string += '\n'
+
+        for r, row in enumerate(self.tiles):
+            string += f'{r:03d} '
+            for char in row:
+                if char == 'F':
+                    string += '┌'
+                elif char == '7':
+                    string += '┐'
+                elif char == 'J':
+                    string += '┘'
+                elif char == 'L':
+                    string += '└'
+                elif char == '-':
+                    string += '━'
+
+                else:
+                    string += char
+            string += '\n'
+        return string            
 
 file = open('2026/Day 9/input.txt').read()
 ans1 = ans2 = 0
 
 tiles = Pipes(file)
-# tiles.print_Tiles()
 
 tiles.define_connections()
 tiles.fill_damages()
 
-print(tiles)
-
 ans1 = tiles.score()
 
 tiles.link_empty_tiles()
-ans2 = tiles.debug()
-# ans2 = len(tiles.find_path())
+while tiles.unknowns:
+    tiles.fill_damages_single_loops()
+    tiles.fill_damages()
+    tiles.link_empty_tiles()
+
+ans2 = tiles.score()
+
+print(tiles)
 
 print('The answer to part 1: ', ans1)
 print('The answer to part 2: ', ans2)
-pyperclip.copy(ans1)
-
-# Still takes far too long.
-# New idea: Start from the links. Add "links" for the dots that don't have a link; they will link to themselves.
-# Every link can connect to two other links; one left and one right.  How do you make a loop that incorporates all links?
-# 
-# Good idea: First add in more letters; by checking for simple loops. There are quite a lot of those. 
-# There are 334 links that have a distance of one; out of 1584 possible links. Add a block between these links.
+pyperclip.copy(ans2)
