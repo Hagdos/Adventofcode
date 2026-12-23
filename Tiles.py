@@ -103,7 +103,7 @@ class Tiles:
                     hq.heappush(Queue, (currentScore + 1, n))
                     prev_tile[n] = position
 
-    def Dijkstra(self, start, end):
+    def Dijkstra(self, start, end=None):
         Queue = []
         hq.heappush(Queue, (0, start))
         scores = {start: 0}
@@ -120,6 +120,8 @@ class Tiles:
                     if n not in scores or currentScore + 1 < scores[n]:
                         scores[n] = currentScore + 1
                         hq.heappush(Queue, (currentScore + 1, n))
+        
+        return scores # If no end is defined; return all scores
 
     # Same Dijkstra path-search, but returns the tiles in the shortest path
     def Dijkstra_path(self, start, end):
